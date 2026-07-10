@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Kalibrasi Zona Meja</title>
+<style>
+  :root{
+    --bg: #0f2942;
+    --panel: #163b5c;
+    --panel-2: #1c4770;
+    --grid: rgba(255,255,255,0.05);
+    --ink: #e8f1fa;
+    --muted: #7fa3c4;
+    --accent: #ff8a3d;
+    --border: #2a5580;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  header {
+    padding: 18px 28px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: baseline; gap: 14px;
+    flex-wrap: wrap;
+  }
+  header h1 {
+    font-size: 17px; margin: 0; letter-spacing: 0.02em; font-weight: 600;
+  }
+  header .sub {
+    font-size: 12.5px; color: var(--muted);
+  }
+  .layout {
+    display: flex; height: calc(100% - 58px);
+  }
+  .stage {
+    flex: 1;
+    position: relative;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+    overflow: auto;
+  }
+  .canvas-wrap {
+    position: relative;
+    box-shadow: 0 0 0 1px var(--border), 0 20px 50px rgba(0,0,0,0.35);
+  }
+  canvas {
+    display: block;
+    max-width: 88vw;
+    max-height: 82vh;
+    cursor: crosshair;
+    background: #08192b;
+  }
+  video {
+    display: block;
+    max-width: 88vw;
+    max-height: 82vh;
+    background: #08192b;
+  }
+  .coord-readout {
+    position: absolute;
+    top: 10px; left: 10px;
+    background: rgba(8, 25, 43, 0.85);
+    border: 1px solid var(--border);
+    padding: 4px 9px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    color: var(--accent);
+    pointer-events: none;
+    border-radius: 3px;
+  }
+  .empty-state {
+    color: var(--muted);
+    text-align: center;
+    font-size: 14px;
+    max-width: 320px;
+    line-height: 1.6;
+  }
+  aside {
+    width: 340px;
+    flex-shrink: 0;
+    border-left: 1px solid var(--border);
+    overflow-y: auto;
+    background: rgba(255,255,255,0.015);
+  }
+  .section {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section h2 {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin: 0 0 12px 0;
+    font-weight: 600;
+  }
+  input[type="text"] {
+    width: 100%;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--ink);
+    padding: 8px 10px;
+    border-radius: 4px;
+    font-size: 13px;
+    margin-bottom: 8px;
+  }
+  input[type="file"] {
+    font-size: 12.5px;
+    color: var(--muted);
+    width: 100%;
+  }
+  button {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--ink);
+    padding: 8px 12px;
+    border-radius: 4px;
+    font-size: 12.5px;
+    cursor: pointer;
+    margin-right: 6px;
+    margin-bottom: 6px;
+  }
+  button:hover { background: #245683; }
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #1a1206;
+    font-weight: 600;
+  }
+  button.primary:hover { background: #ff9d5c; }
+  button:disabled {
+    opacity: 0.35; cursor: not-allowed;
+  }
+  .hint {
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.6;
+    margin-top: 6px;
+  }
+  .zone-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 0;
+    font-size: 13px;
+    border-bottom: 1px dashed var(--border);
+  }
+  .zone-item:last-child { border-bottom: none; }
+  .swatch {
+    width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0;
+  }
+  .zone-item .name { flex: 1; }
+  .zone-item .count {
+    color: var(--muted);
+    font-family: ui-monospace, monospace;
+    font-size: 11px;
+  }
+  .zone-item .del {
+    background: none; border: none; color: #ff6b6b;
+    font-size: 15px; padding: 0 4px; margin: 0;
+  }
+  textarea {
+    width: 100%; height: 180px;
+    background: #08192b;
+    border: 1px solid var(--border);
+    color: #9fe8d8;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    padding: 10px;
+    border-radius: 4px;
+    resize: vertical;
+  }
+  .resolution-tag {
+    font-family: ui-monospace, monospace;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .copied-flag {
+    font-size: 11.5px; color: #6fd6a8; margin-left: 4px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Kalibrasi Zona Meja</h1>
+  <span class="sub">Muat video → ambil satu frame yang jelas → klik sudut-sudut meja → simpan tiap meja → copy hasil JSON ke kode C#</span>
+</header>
+
+<div class="layout">
+  <div class="stage">
+    <div class="canvas-wrap" id="canvasWrap" style="display:none;">
+      <canvas id="canvas"></canvas>
+      <div class="coord-readout" id="readout">X: -, Y: -</div>
+    </div>
+    <video id="videoPreview" style="display:none;" controls muted playsinline></video>
+    <div class="empty-state" id="emptyState">
+      Belum ada video dimuat.<br>
+      Load video rekaman kantin lewat panel di kanan, scrub ke frame yang jelas (meja &amp; orang terlihat, tidak blur/gelap), lalu klik "Ambil Frame Ini" untuk mulai menandai zona meja.
+    </div>
+  </div>
+
+  <aside>
+    <div class="section">
+      <h2>1. Muat Video</h2>
+      <input type="file" id="fileInput" accept="video/*">
+      <div class="hint" id="resInfo"></div>
+      <div id="videoControls" style="display:none; margin-top:8px;">
+        <button class="primary" id="btnCaptureFrame">Ambil Frame Ini</button>
+        <div class="hint">Scrub/putar video di sebelah kiri ke posisi yang jelas, lalu klik tombol ini.</div>
+      </div>
+      <div id="recaptureControls" style="display:none; margin-top:8px;">
+        <button id="btnChangeFrame">Ganti Frame</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>2. Gambar Polygon</h2>
+      <input type="text" id="zoneName" placeholder="Nama meja, cth: Meja A1">
+      <div>
+        <button class="primary" id="btnFinish" disabled>Simpan Meja</button>
+        <button id="btnUndo" disabled>Undo Titik</button>
+        <button id="btnCancel" disabled>Batal</button>
+      </div>
+      <div class="hint">
+        Klik minimal 3 titik untuk membentuk polygon (biasanya 4 untuk kotak meja). Garis putus-putus oranye = polygon yang sedang digambar.
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>Daftar Meja (<span id="zoneCount">0</span>)</h2>
+      <div id="zoneList" class="hint">Belum ada meja tersimpan.</div>
+    </div>
+
+    <div class="section">
+      <h2>3. Export JSON</h2>
+      <textarea id="jsonOutput" readonly placeholder="[]"></textarea>
+      <div style="margin-top:8px;">
+        <button id="btnCopy">Copy JSON</button>
+        <span class="copied-flag" id="copiedFlag" style="display:none;">Tersalin!</span>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script>
+(function () {
+  const fileInput = document.getElementById('fileInput');
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const canvasWrap = document.getElementById('canvasWrap');
+  const videoPreview = document.getElementById('videoPreview');
+  const videoControls = document.getElementById('videoControls');
+  const recaptureControls = document.getElementById('recaptureControls');
+  const btnCaptureFrame = document.getElementById('btnCaptureFrame');
+  const btnChangeFrame = document.getElementById('btnChangeFrame');
+  const emptyState = document.getElementById('emptyState');
+  const readout = document.getElementById('readout');
+  const resInfo = document.getElementById('resInfo');
+  const zoneNameInput = document.getElementById('zoneName');
+  const btnFinish = document.getElementById('btnFinish');
+  const btnUndo = document.getElementById('btnUndo');
+  const btnCancel = document.getElementById('btnCancel');
+  const zoneList = document.getElementById('zoneList');
+  const zoneCountEl = document.getElementById('zoneCount');
+  const jsonOutput = document.getElementById('jsonOutput');
+  const btnCopy = document.getElementById('btnCopy');
+  const copiedFlag = document.getElementById('copiedFlag');
+
+  const PALETTE = ['#4fd1c5', '#f6c453', '#ff6b6b', '#9b8cff', '#4fa8ff', '#7be07b', '#ff9ecb'];
+
+  let frameSource = null;  // drawImage-able source (offscreen canvas holding the captured frame)
+  let videoObjectUrl = null;
+  let zones = [];          // { name, points: [{x,y}, ...], color }
+  let currentPoints = [];  // in-progress polygon, image-space coords
+
+  fileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    if (videoObjectUrl) URL.revokeObjectURL(videoObjectUrl);
+    videoObjectUrl = URL.createObjectURL(file);
+
+    frameSource = null;
+    zones = [];
+    currentPoints = [];
+
+    videoPreview.src = videoObjectUrl;
+    videoPreview.onloadedmetadata = () => {
+      resInfo.textContent = `Resolusi video: ${videoPreview.videoWidth} × ${videoPreview.videoHeight} px. Scrub/putar ke frame yang jelas, lalu klik "Ambil Frame Ini".`;
+    };
+
+    canvasWrap.style.display = 'none';
+    videoPreview.style.display = 'block';
+    emptyState.style.display = 'none';
+    videoControls.style.display = 'block';
+    recaptureControls.style.display = 'none';
+
+    updateZoneList();
+    updateJsonOutput();
+  });
+
+  btnCaptureFrame.addEventListener('click', () => {
+    if (videoPreview.readyState < 2) return; // not enough data decoded yet for this position
+
+    const offscreen = document.createElement('canvas');
+    offscreen.width = videoPreview.videoWidth;
+    offscreen.height = videoPreview.videoHeight;
+    offscreen.getContext('2d').drawImage(videoPreview, 0, 0);
+
+    frameSource = offscreen;
+    canvas.width = offscreen.width;
+    canvas.height = offscreen.height;
+
+    videoPreview.style.display = 'none';
+    canvasWrap.style.display = 'block';
+    recaptureControls.style.display = 'block';
+
+    redraw();
+  });
+
+  btnChangeFrame.addEventListener('click', () => {
+    canvasWrap.style.display = 'none';
+    videoPreview.style.display = 'block';
+    recaptureControls.style.display = 'none';
+  });
+
+  function getImageCoords(evt) {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    return {
+      x: Math.round((evt.clientX - rect.left) * scaleX),
+      y: Math.round((evt.clientY - rect.top) * scaleY)
+    };
+  }
+
+  canvas.addEventListener('mousemove', (evt) => {
+    const p = getImageCoords(evt);
+    readout.textContent = `X: ${p.x}, Y: ${p.y}`;
+  });
+
+  canvas.addEventListener('click', (evt) => {
+    if (!frameSource) return;
+    const p = getImageCoords(evt);
+    currentPoints.push(p);
+    updateButtons();
+    redraw();
+  });
+
+  btnUndo.addEventListener('click', () => {
+    currentPoints.pop();
+    updateButtons();
+    redraw();
+  });
+
+  btnCancel.addEventListener('click', () => {
+    currentPoints = [];
+    updateButtons();
+    redraw();
+  });
+
+  btnFinish.addEventListener('click', () => {
+    const name = zoneNameInput.value.trim();
+    if (!name) { zoneNameInput.focus(); return; }
+    if (currentPoints.length < 3) return;
+    const color = PALETTE[zones.length % PALETTE.length];
+    zones.push({ name, points: currentPoints.slice(), color });
+    currentPoints = [];
+    zoneNameInput.value = '';
+    updateButtons();
+    updateZoneList();
+    updateJsonOutput();
+    redraw();
+  });
+
+  function deleteZone(index) {
+    zones.splice(index, 1);
+    updateZoneList();
+    updateJsonOutput();
+    redraw();
+  }
+
+  function updateButtons() {
+    btnFinish.disabled = currentPoints.length < 3;
+    btnUndo.disabled = currentPoints.length === 0;
+    btnCancel.disabled = currentPoints.length === 0;
+  }
+
+  function updateZoneList() {
+    zoneCountEl.textContent = zones.length;
+    if (zones.length === 0) {
+      zoneList.innerHTML = 'Belum ada meja tersimpan.';
+      return;
+    }
+    zoneList.innerHTML = '';
+    zoneList.classList.remove('hint');
+    zones.forEach((z, i) => {
+      const row = document.createElement('div');
+      row.className = 'zone-item';
+      row.innerHTML = `
+        <span class="swatch" style="background:${z.color}"></span>
+        <span class="name">${z.name}</span>
+        <span class="count">${z.points.length} titik</span>
+        <button class="del" title="Hapus">×</button>
+      `;
+      row.querySelector('.del').addEventListener('click', () => deleteZone(i));
+      zoneList.appendChild(row);
+    });
+  }
+
+  function updateJsonOutput() {
+    const exportData = zones.map(z => ({
+      name: z.name,
+      points: z.points.map(p => ({ x: p.x, y: p.y }))
+    }));
+    jsonOutput.value = JSON.stringify(exportData, null, 2);
+  }
+
+  btnCopy.addEventListener('click', () => {
+    navigator.clipboard.writeText(jsonOutput.value).then(() => {
+      copiedFlag.style.display = 'inline';
+      setTimeout(() => copiedFlag.style.display = 'none', 1500);
+    });
+  });
+
+  function drawPolygon(points, strokeColor, fillColor, closed, dashed) {
+    if (points.length === 0) return;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, points[0].y);
+    for (let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y);
+    if (closed) ctx.closePath();
+    if (dashed) ctx.setLineDash([10, 7]); else ctx.setLineDash([]);
+    ctx.lineWidth = Math.max(2, canvas.width / 400);
+    ctx.strokeStyle = strokeColor;
+    ctx.stroke();
+    if (fillColor) { ctx.fillStyle = fillColor; ctx.fill(); }
+    ctx.restore();
+
+    const r = Math.max(4, canvas.width / 180);
+    points.forEach((p, idx) => {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = strokeColor;
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.font = `${Math.max(11, canvas.width / 90)}px monospace`;
+      ctx.fillText(String(idx), p.x + r + 3, p.y - r);
+    });
+  }
+
+  function redraw() {
+    if (!frameSource) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(frameSource, 0, 0, canvas.width, canvas.height);
+
+    zones.forEach(z => {
+      drawPolygon(z.points, z.color, z.color + '33', true, false);
+      const cx = z.points.reduce((s, p) => s + p.x, 0) / z.points.length;
+      const cy = z.points.reduce((s, p) => s + p.y, 0) / z.points.length;
+      ctx.fillStyle = '#fff';
+      ctx.font = `600 ${Math.max(13, canvas.width / 70)}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText(z.name, cx, cy);
+      ctx.textAlign = 'left';
+    });
+
+    drawPolygon(currentPoints, '#ff8a3d', null, false, true);
+  }
+})();
+</script>
+
+</body>
+</html>

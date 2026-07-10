@@ -1,0 +1,68 @@
+%% TableOccupancyPoCWTA — end-to-end flow (Program.cs + Services/*)
+flowchart TD
+    Start([Start]) --> LoadAppSettings["Read appsettings.json"]
+
+    LoadAppSettings --> AppSettingsOk{"Exists & parses?"}
+    AppSettingsOk -- No --> ErrConfig["Print error: Config not found / failed to parse"] --> Exit1(["Exit 1"])
+    AppSettingsOk -- Yes --> LoadZones["Read zones.json\n(Zones:DefinitionPath)"]
+
+    LoadZones --> ZonesOk{"Exists & non-empty?"}
+    ZonesOk -- No --> ErrZones["Print error: Zones file not found / no zones defined"] --> Exit1
+    ZonesOk -- Yes --> CheckVideoSource{"Video:Source == Webcam?"}
+
+    CheckVideoSource -- "No (File)" --> VideoFileCheck{"Video:FilePath exists?"}
+    VideoFileCheck -- No --> ErrVideo["Print error: Video not found"] --> Exit1
+    VideoFileCheck -- Yes --> CheckModel
+    CheckVideoSource -- "Yes (Webcam)" --> CheckModel["Check Model:OnnxPath exists"]
+
+    CheckModel --> ModelOk{"ONNX model exists?"}
+    ModelOk -- No --> ErrModel["Print error: ONNX model not found"] --> Exit1
+    ModelOk -- Yes --> InitServices["Construct services:\nPersonDetectorService (YOLO + SortTracker)\nOccupancyStateService (enter/exit thresholds)\nZoneAssignmentService (zone areas via GeometryService)\nOverlayRenderer"]
+
+    InitServices --> OpenCapture["Open VideoCapture\n(webcam index + DSHOW, or file path)"]
+    OpenCapture --> CaptureOk{"IsOpened?"}
+    CaptureOk -- No --> ErrCapture["Print error: could not open video source"] --> Exit1
+    CaptureOk -- Yes --> WebcamWarmup{"Webcam?"}
+
+    WebcamWarmup -- Yes --> SetProps["Set FrameWidth=1280, FrameHeight=720, Fps=30"] --> ReadFps
+    WebcamWarmup -- No --> ReadFps["Read Fps / FrameWidth / FrameHeight from capture"]
+
+    ReadFps --> FpsOk{"Fps > 0?"}
+    FpsOk -- No --> ErrFps["Print error: could not read FPS"] --> Exit1
+    FpsOk -- Yes --> OpenWindow["Cv2.NamedWindow (preview)"]
+
+    OpenWindow --> Loop{{"Main loop\n(per frame)"}}
+
+    Loop --> ReadFrame["capture.Read(frameMat)"]
+    ReadFrame --> FrameOk{"Frame read & non-empty?"}
+    FrameOk -- No --> SourceType{"Webcam?"}
+    SourceType -- Yes --> Loop
+    SourceType -- "No (File)" --> EndLoop["Break loop\n(end of video)"]
+
+    FrameOk -- Yes --> ConvertFrame["BGR -> BGRA (Cv2.CvtColor)\ncopy into SKBitmap skFrame"]
+    ConvertFrame --> ComputeTs["timestampSeconds = frameIndex / videoFps"]
+
+    ComputeTs --> Detect["PersonDetectorService.DetectAndTrack(skFrame)\nYOLO person-class detection -> SortTracker\nreturns List&lt;ObjectDetection&gt; with stable TrackId"]
+    Detect --> ToTracked["TrackedPerson.FromDetection(...)\n(plain box + TrackId projection)"]
+
+    ToTracked --> AssignZones["ZoneAssignmentService.AssignPeopleToZones(...)\nsee flowchart-zone-assignment.mmd for detail"]
+    AssignZones --> GroupByZone["Group assigned TrackIds by ZoneName"]
+
+    GroupByZone --> PerZone{{"For each ZoneDefinition"}}
+    PerZone --> UpdateOccupancy["OccupancyStateService.Update(zoneName, timestampSeconds, trackIdsInZone)\ndwell-time + hysteresis"]
+    UpdateOccupancy --> TransitionCheck{"Status changed\nthis frame?"}
+    TransitionCheck -- Yes --> LogTransition["Console.WriteLine transition\n(KOSONG/TERISI, timestamp, triggering track)"]
+    TransitionCheck -- No --> NextZone
+    LogTransition --> NextZone["Record current ZoneStatus"]
+    NextZone --> PerZone
+
+    PerZone -- all zones done --> Render["OverlayRenderer.DrawFrame\nboxes/labels + zone polygons/status\n+ overlap-ratio debug overlay"]
+    Render --> Show["Cv2.ImShow(windowName, displayMat)"]
+    Show --> KeyCheck{"WaitKey == ESC?"}
+    KeyCheck -- Yes --> EndLoop
+    KeyCheck -- No --> IncFrame["frameIndex++"] --> Loop
+
+    EndLoop --> Done["Print: Video processing completed"] --> Exit0(["Exit 0"])
+
+    style Exit1 fill:#5a1f1f,color:#fff
+    style Exit0 fill:#1f5a2e,color:#fff

@@ -1,0 +1,39 @@
+%% Detail of ZoneAssignmentService.AssignPeopleToZones + AssignSinglePerson
+%% (called once per frame from the main loop — see flowchart.mmd)
+flowchart TD
+    Start(["AssignPeopleToZones(people, zones)"]) --> PerPerson{{"For each TrackedPerson"}}
+
+    PerPerson --> LookupPrev["Look up previousZoneName\nfrom last frame's TrackId -> zone map"]
+    LookupPrev --> InitBest["bestScore = 0, bestZoneName = null"]
+
+    InitBest --> PerZone{{"For each ZoneDefinition"}}
+    PerZone --> Overlap["GeometryService.CalculateOverlapRatio(\nperson box, zone.Points, precomputed zoneArea)"]
+
+    subgraph GEOM["GeometryService.CalculateOverlapRatio"]
+        direction TB
+        G1["Build person box as a 4-point polygon"] --> G2["NormalizeToClockwise(zonePolygon)\n(fixes winding, image space Y-down)"]
+        G2 --> G3["ClipPolygon: Sutherland-Hodgman clip\nperson box against each zone edge\n(zone must be convex)"]
+        G3 --> G4["CalculatePolygonArea via Shoelace\non the clipped intersection polygon"]
+        G4 --> G5["ratio = intersectionArea / zoneArea"]
+    end
+
+    Overlap --> G1
+    G5 --> Score["score = ratio\n+ StickyBonus (0.1) if zone == previousZoneName"]
+
+    Score --> Better{"score > bestScore?"}
+    Better -- Yes --> UpdateBest["bestScore = score\nbestZoneName = zone.Name\nbestRawRatio = ratio\nbestIntersectionPolygon = intersection"]
+    Better -- No --> PerZone
+    UpdateBest --> PerZone
+
+    PerZone -- all zones scored --> Threshold{"bestScore >= MinimumOverlapThreshold (0.05)?"}
+    Threshold -- Yes --> Assign["assignedZoneName = bestZoneName"]
+    Threshold -- No --> NoAssign["assignedZoneName = null\n(person counts toward no zone)"]
+
+    Assign --> Emit["Emit PersonZoneAssignment\n(TrackId, box, ZoneName, BestOverlapRatio, IntersectionPolygon)"]
+    NoAssign --> Emit
+
+    Emit --> RecordCurrent["If assigned: record TrackId -> ZoneName\nin this-frame map"]
+    RecordCurrent --> PerPerson
+
+    PerPerson -- all people done --> Swap["Replace previousZoneByTrackId\nwith this frame's map\n(becomes 'previous' for next frame's stickiness)"]
+    Swap --> End(["Return List&lt;PersonZoneAssignment&gt;"])

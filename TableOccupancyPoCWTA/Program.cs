@@ -206,7 +206,7 @@ while (true)
         zoneStatuses[zone.Name] = occupancyService.GetStatus(zone.Name);
     }
 
-    if ((DateTime.UtcNow - lastSnapshotTime).TotalSeconds >= 1.0)
+    if ((DateTime.UtcNow - lastSnapshotTime).TotalSeconds >= 0.1)
     {
         lastSnapshotTime = DateTime.UtcNow;
         using (SKImage image = SKImage.FromBitmap(skFrame))

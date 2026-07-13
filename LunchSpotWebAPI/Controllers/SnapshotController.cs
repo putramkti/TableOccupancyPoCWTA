@@ -6,6 +6,7 @@ namespace LunchSpotWebAPI.Controllers;
 [Route("api/[controller]")]
 public class SnapshotController : ControllerBase
 {
+    public static event Action<byte[]>? OnFrameReceived;
     private static byte[]? _latestSnapshot;
     private static readonly object _lock = new object();
 
@@ -42,6 +43,8 @@ public class SnapshotController : ControllerBase
         {
             _latestSnapshot = bytes;
         }
+
+        OnFrameReceived?.Invoke(bytes);
 
         return Ok();
     }

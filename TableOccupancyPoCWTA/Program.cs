@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Net.Http;
 using OpenCvSharp;
 using SkiaSharp;
 using TableOccupancyPoCWTA.Models;
@@ -140,6 +141,10 @@ using Mat frameMat = new Mat();
 using Mat bgraMat = new Mat();
 using SKBitmap skFrame = new SKBitmap(videoWidth, videoHeight, SKColorType.Bgra8888, SKAlphaType.Premul);
 
+HttpClient snapshotClient = new HttpClient();
+snapshotClient.BaseAddress = new Uri("http://localhost:5208");
+DateTime lastSnapshotTime = DateTime.MinValue;
+
 const string windowName = "Project 4 - Table Occupancy PoC (ESC to quit)";
 Cv2.NamedWindow(windowName, WindowFlags.AutoSize);
 
@@ -199,6 +204,19 @@ while (true)
         }
 
         zoneStatuses[zone.Name] = occupancyService.GetStatus(zone.Name);
+    }
+
+    if ((DateTime.UtcNow - lastSnapshotTime).TotalSeconds >= 1.0)
+    {
+        lastSnapshotTime = DateTime.UtcNow;
+        using (SKImage image = SKImage.FromBitmap(skFrame))
+        using (SKData data = image.Encode(SKEncodedImageFormat.Jpeg, 80))
+        {
+            byte[] jpegBytes = data.ToArray();
+            var content = new ByteArrayContent(jpegBytes);
+            content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/jpeg");
+            _ = snapshotClient.PostAsync("/api/snapshot", content);
+        }
     }
 
     overlayRenderer.DrawFrame(skFrame, detections, assignments, zones, zoneStatuses);

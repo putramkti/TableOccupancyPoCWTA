@@ -1,0 +1,6 @@
+@LunchSpotWebAPI_HostAddress = http://localhost:5208
+
+GET {{LunchSpotWebAPI_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

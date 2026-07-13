@@ -1,0 +1,30 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.5.320.0
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LunchSpotWebAPI", "d:\dev\TableOccupancyPoCWTA\LunchSpotWebAPI\LunchSpotWebAPI.csproj", "{E2CC5656-6BC3-6338-5074-B10C844A783E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TableOccupancyPoCWTA", "d:\dev\TableOccupancyPoCWTA\TableOccupancyPoCWTA\TableOccupancyPoCWTA.csproj", "{5D96042E-1597-48E8-AEBC-FE416CEDC6F4}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{E2CC5656-6BC3-6338-5074-B10C844A783E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E2CC5656-6BC3-6338-5074-B10C844A783E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E2CC5656-6BC3-6338-5074-B10C844A783E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E2CC5656-6BC3-6338-5074-B10C844A783E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5D96042E-1597-48E8-AEBC-FE416CEDC6F4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5D96042E-1597-48E8-AEBC-FE416CEDC6F4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5D96042E-1597-48E8-AEBC-FE416CEDC6F4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5D96042E-1597-48E8-AEBC-FE416CEDC6F4}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {9FC2231C-15A7-4879-94BC-8EE31F1504A4}
+	EndGlobalSection
+EndGlobal

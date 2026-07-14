@@ -14,7 +14,7 @@ namespace TableOccupancyPoCWTA.Models;
 // real floor position, and lands inconsistently relative to the floor-space zone polygon.
 // That's why this project uses whole-box overlap-ratio against the zone instead (see
 // GeometryService.CalculateOverlapRatio) — BoxLeft/Top/Right/Bottom below are what feed that.
-public sealed class TrackedPerson
+public sealed class TrackedPerson : ITrackedBox
 {
     public int TrackId { get; init; }
 

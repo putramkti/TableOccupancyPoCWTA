@@ -10,6 +10,8 @@ public sealed class AppConfig
     public ZonesConfig Zones { get; set; } = new ZonesConfig();
 
     public OccupancyConfig Occupancy { get; set; } = new OccupancyConfig();
+
+    public ChairConfig Chair { get; set; } = new ChairConfig();
 }
 
 public sealed class VideoConfig
@@ -44,4 +46,15 @@ public sealed class OccupancyConfig
     public double EnterThresholdSeconds { get; set; } = 5;
 
     public double ExitThresholdSeconds { get; set; } = 10;
+}
+
+public sealed class ChairConfig
+{
+    // How long a chair must be continuously detected in a zone before it's confirmed present.
+    public double PresentThresholdSeconds { get; set; } = 0;
+
+    // How long a chair must be continuously undetected before it's confirmed missing. Kept
+    // generous by default: a seated person usually occludes the chair underneath them, so this
+    // grace period is what stops "someone sat down" from flickering into "kursi tidak ada".
+    public double MissingThresholdSeconds { get; set; } = 5;
 }

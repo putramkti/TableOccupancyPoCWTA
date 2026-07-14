@@ -15,4 +15,13 @@
     <PackageReference Include="YoloDotNet.ExecutionProvider.Cpu" Version="1.1.0" />
   </ItemGroup>
 
+  <!-- LunchSpotWebAPI/ and TableOccupancyPoCWTA/ are leftover bin/obj output from an unrelated,
+       no-longer-present project living alongside this one on disk — not this console app's
+       source. Excluded so the default recursive **/*.cs glob doesn't pull in their generated
+       AssemblyInfo/GlobalUsings files. -->
+  <ItemGroup>
+    <Compile Remove="LunchSpotWebAPI/**/*.cs" />
+    <Compile Remove="TableOccupancyPoCWTA/**/*.cs" />
+  </ItemGroup>
+
 </Project>

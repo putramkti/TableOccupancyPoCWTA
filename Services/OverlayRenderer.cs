@@ -5,12 +5,12 @@ using YoloDotNet.Models;
 
 namespace TableOccupancyPoCWTA.Services;
 
-// Draws the live preview overlay. Bounding box + "Id: N, person" label is delegated to
-// YoloDotNet's own Draw() (it already renders TrackingInfo.Id when tracking is enabled).
-// Zone polygons/status labels are drawn exactly as in 4-TableOccupancyPoC — the zone shape
-// itself didn't change, only how a person's presence in it is decided — plus two new debug
-// aids for tuning the overlap-ratio thresholds: the winning overlap ratio number near each
-// person, and (optionally) the actual clipped intersection polygon.
+// Draws the live preview overlay. Bounding box + "Id: N, person"/"Id: N, chair" label is
+// delegated to YoloDotNet's own Draw() (it already renders TrackingInfo.Id when tracking is
+// enabled) — called once per detection class so both show up. Zone polygons/status labels
+// support the 3-state ZoneStatus (Terisi/Kosong/TanpaKursi) — plus two debug aids for tuning
+// the overlap-ratio thresholds, drawn for people and chairs alike: the winning overlap ratio
+// number near each tracked box, and (optionally) the actual clipped intersection polygon.
 public sealed class OverlayRenderer
 {
     private static readonly string[] ZoneColors =
@@ -53,17 +53,20 @@ public sealed class OverlayRenderer
 
     public void DrawFrame(
         SKBitmap frame,
-        List<ObjectDetection> detections,
-        List<PersonZoneAssignment> assignments,
+        DetectionResult detections,
+        List<ZoneAssignment> personAssignments,
+        List<ZoneAssignment> chairAssignments,
         List<ZoneDefinition> zones,
         IReadOnlyDictionary<string, ZoneStatus> zoneStatuses)
     {
-        frame.Draw(detections, _detectionDrawingOptions);
+        frame.Draw(detections.People, _detectionDrawingOptions);
+        frame.Draw(detections.Chairs, _detectionDrawingOptions);
 
         using SKCanvas canvas = new SKCanvas(frame);
 
         DrawZones(canvas, zones, zoneStatuses);
-        DrawOverlapDebugInfo(canvas, assignments);
+        DrawOverlapDebugInfo(canvas, personAssignments, string.Empty);
+        DrawOverlapDebugInfo(canvas, chairAssignments, "chair ");
     }
 
     // Zone polygons are drawn exactly as calibrated (not simplified to an axis-aligned box —
@@ -108,7 +111,12 @@ public sealed class OverlayRenderer
         double centroidX = zone.Points.Average(point => point.X);
         double centroidY = zone.Points.Average(point => point.Y);
 
-        string statusText = status == ZoneStatus.Terisi ? "TERISI" : "KOSONG";
+        string statusText = status switch
+        {
+            ZoneStatus.Terisi => "TERISI",
+            ZoneStatus.TanpaKursi => "TANPA KURSI",
+            _ => "KOSONG"
+        };
         string label = $"{zone.Name}: {statusText}";
 
         float textWidth = _zoneLabelFont.MeasureText(label, out SKRect textBounds);
@@ -124,15 +132,17 @@ public sealed class OverlayRenderer
         canvas.DrawText(label, labelLeft + paddingX, labelTop + paddingY - textBounds.Top, SKTextAlign.Left, _zoneLabelFont, _zoneLabelTextPaint);
     }
 
-    // Debug aid for tuning MinimumOverlapThreshold/StickyBonus in ZoneAssignmentService: shows
-    // the winning overlap ratio near each person's box, and shades the actual clipped
+    // Debug aid for tuning MinimumOverlapThreshold/StickyBonus in ZoneAssignmentService<T>: shows
+    // the winning overlap ratio near each tracked item's box, and shades the actual clipped
     // intersection polygon so it's visible exactly which part of the box counted as "in zone".
-    private void DrawOverlapDebugInfo(SKCanvas canvas, List<PersonZoneAssignment> assignments)
+    // labelPrefix distinguishes chair ratios from person ratios when both are drawn on the same
+    // frame (e.g. "chair 0.42" vs plain "0.42").
+    private void DrawOverlapDebugInfo(SKCanvas canvas, List<ZoneAssignment> assignments, string labelPrefix)
     {
         const float paddingX = 6f;
         const float paddingY = 4f;
 
-        foreach (PersonZoneAssignment assignment in assignments)
+        foreach (ZoneAssignment assignment in assignments)
         {
             if (assignment.IntersectionPolygon.Count >= 3)
             {
@@ -140,7 +150,7 @@ public sealed class OverlayRenderer
                 canvas.DrawPath(intersectionPath, _intersectionPaint);
             }
 
-            string ratioText = assignment.BestOverlapRatio.ToString("0.00");
+            string ratioText = $"{labelPrefix}{assignment.BestOverlapRatio:0.00}";
             float textWidth = _ratioLabelFont.MeasureText(ratioText, out SKRect textBounds);
             float labelHeight = -textBounds.Top + (paddingY * 2);
 

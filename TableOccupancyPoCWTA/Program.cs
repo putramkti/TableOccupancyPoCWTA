@@ -58,6 +58,19 @@ if (File.Exists(zonesPath) == false)
     return 1;
 }
 
+// Automatically generate top-down coordinates in the project folder
+string rawZonesPath = ResolveProjectPath("zones.json");
+string topDownZonesPath = ResolveProjectPath("zones_topdown.json");
+try
+{
+    // Always warp from the original zones.json to prevent cascading feedback warps
+    PerspectiveService.TransformZonesFile(rawZonesPath, topDownZonesPath);
+}
+catch (Exception ex)
+{
+    Console.Error.WriteLine($"Error transforming zones to top-down view: {ex.Message}");
+}
+
 string zonesJson = File.ReadAllText(zonesPath);
 List<ZoneDefinition>? zones = JsonSerializer.Deserialize<List<ZoneDefinition>>(zonesJson, jsonOptions);
 
